@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sketchy Buddy Creator</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap');
+
+        :root {
+            --skin-color: #fff0e0;
+            --hair-color: #000000;
+            --shirt-color: #ffffff;
+            --shirt-pattern: radial-gradient(#000 15%, transparent 16%);
+            --bg-color: #f9f9f9;
+            --stroke-width: 3px;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Patrick Hand', cursive, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        h1 {
+            margin-top: 10px;
+            font-size: 2.5rem;
+            text-align: center;
+            color: #333;
+        }
+
+        /* UI Controls */
+        .controls {
+            background: white;
+            border: 2px solid #333;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 5px 5px 0px #333;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 90%;
+            z-index: 10;
+        }
+
+        button {
+            background: white;
+            border: 2px solid #333;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-family: 'Patrick Hand', cursive;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            box-shadow: 3px 3px 0px #ccc;
+        }
+
+        button:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px #ccc;
+        }
+
+        button.action-btn {
+            background-color: #ffeb3b;
+        }
+
+        /* The Canvas Area */
+        .stage {
+            position: relative;
+            width: 300px;
+            height: 400px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 20px;
+        }
+
+        /* The Character Construction */
+        .character {
+            position: relative;
+            width: 200px;
+            height: 350px;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .character.jump {
+            animation: jump 0.5s ease-in-out;
+        }
+
+        .character.dance {
+            animation: dance 1s infinite alternate;
+        }
+
+        /* Head Group */
+        .head-group {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 120px;
+            z-index: 5;
+        }
+
+        .head {
+            width: 100%;
+            height: 100%;
+            background-color: var(--skin-color);
+            border: var(--stroke-width) solid black;
+            border-radius: 50% 50% 45% 45%;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Hair - SVG based to match the scribble */
+        .hair-container {
+            position: absolute;
+            top: -30px;
+            left: -15px;
+            width: 170px;
+            height: 100px;
+            z-index: 3;
+            pointer-events: none;
+        }
+        
+        .hair-path {
+            fill: var(--hair-color);
+            stroke: black;
+            stroke-width: 2px;
+        }
+
+        /* Face Features */
+        .face {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 60%;
+        }
+
+        .eyes {
+            display: flex;
+            justify-content: space-between;
+            width: 60px;
+            margin: 0 auto;
+            margin-top: 10px;
+        }
+
+        .eye {
+            width: 12px;
+            height: 6px;
+            background: transparent;
+            border-top: 3px solid black;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .eye.open {
+            height: 10px;
+            background: black;
+            border: none;
+        }
+
+        .nose {
+            width: 15px;
+            height: 10px;
+            border-bottom: 3px solid black;
+            border-right: 3px solid black;
+            border-radius: 0 0 10px 0;
+            margin: 5px auto;
+            transform: rotate(45deg);
+        }
+
+        .mouth {
+            width: 30px;
+            height: 10px;
+            border-bottom: 3px solid black;
+            border-radius: 0 0 50% 50%;
+            margin: 5px auto;
+            transition: all 0.3s;
+        }
+
+        .mouth.sad {
+            border-bottom: none;
+            border-top: 3px solid black;
+            border-radius: 50% 50% 0 0;
+            margin-top: 15px;
+        }
+
+        .mouth.surprised {
+            width: 15px;
+            height: 15px;
+            border: 3px solid black;
+            border-radius: 50%;
+            background: #333;
+        }
+
+        /* Body */
+        .body-group {
+            position: absolute;
+            top: 110px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 120px;
+            z-index: 1;
+        }
+
+        .neck {
+            width: 30px;
+            height: 20px;
+            background: var(--skin-color);
+            border-left: var(--stroke-width) solid black;
+            border-right: var(--stroke-width) solid black;
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .shirt {
+            width: 90px;
+            height: 90px;
+            background-color: var(--shirt-color);
+            background-image: var(--shirt-pattern);
+            background-size: 15px 15px;
+            border: var(--stroke-width) solid black;
+            border-radius: 15px 15px 5px 5px;
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2;
+        }
+
+        .shorts {
+            width: 80px;
+            height: 50px;
+            background: white;
+            border: var(--stroke-width) solid black;
+            position: absolute;
+            top: 85px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 0 0 5px 5px;
+            z-index: 1;
+        }
+        
+        /* Limbs */
+        .arm {
+            position: absolute;
+            width: 15px;
+            height: 90px;
+            background: var(--skin-color);
+            border: var(--stroke-width) solid black;
+            border-radius: 10px;
+            top: 120px;
+            z-index: 0;
+        }
+
+        .arm.left {
+            left: 35px;
+            transform: rotate(15deg);
+            transform-origin: top center;
+        }
+
+        .arm.right {
+            right: 35px;
+            transform: rotate(-15deg);
+            transform-origin: top center;
+        }
+
+        .hand {
+            width: 25px;
+            height: 25px;
+            background: var(--skin-color);
+            border: var(--stroke-width) solid black;
+            border-radius: 50%;
+            position: absolute;
+            bottom: -10px;
+            left: -5px;
+        }
+
+        .leg {
+            position: absolute;
+            width: 20px;
+            height: 90px;
+            background: var(--skin-color);
+            border-left: var(--stroke-width) solid black;
+            border-right: var(--stroke-width) solid black;
+            top: 230px;
+            z-index: 0;
+        }
+
+        .leg.left {
+            left: 70px;
+            transform: rotate(5deg);
+        }
+
+        .leg.right {
+            right: 70px;
+            transform: rotate(-5deg);
+        }
+
+        .foot {
+            position: absolute;
+            bottom: -15px;
+            width: 50px;
+            height: 25px;
+            background: var(--skin-color);
+            border: var(--stroke-width) solid black;
+            border-radius: 50% 50% 20% 20%;
+            z-index: 1;
+        }
+
+        .foot.left {
+            left: -25px;
+            transform: rotate(-10deg);
+        }
+        .foot.right {
+            right: -15px;
+            transform: rotate(10deg);
+        }
+
+        /* Animations */
+        @keyframes jump {
+            0% { transform: translateY(0) scale(1, 1); }
+            40% { transform: translateY(-50px) scale(0.9, 1.1); }
+            100% { transform: translateY(0) scale(1, 1); }
+        }
+
+        @keyframes dance {
+            0% { transform: rotate(-5deg); }
+            100% { transform: rotate(5deg); }
+        }
+
+        /* Food Items */
+        .food {
+            position: absolute;
+            font-size: 2rem;
+            top: -50px;
+            animation: drop 1s forwards;
+        }
+
+        @keyframes drop {
+            to { top: 250px; opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Sketch Buddy</h1>
+    
+    <div class="controls">
+        <button onclick="changeHair()">🎨 Hair</button>
+        <button onclick="changeShirt()">👕 Shirt</button>
+        <button onclick="changeMood()">😊 Mood</button>
+        <button class="action-btn" onclick="jump()">⬆️ Jump</button>
+        <button class="action-btn" onclick="dance()">💃 Dance</button>
+        <button class="action-btn" onclick="feed()">🍎 Feed</button>
+    </div>
+
+    <div class="stage" id="stage">
+        <div class="character" id="character">
+            
+            <!-- Head -->
+            <div class="head-group">
+                <div class="hair-container">
+                    <!-- SVG Scribble Hair -->
+                    <svg viewBox="0 0 200 150" width="100%" height="100%">
+                        <path class="hair-path" d="M20,80 C20,50 50,10 100,10 C150,10 180,50 180,80 C180,90 170,100 160,90 C150,80 140,110 130,90 C120,80 110,100 100,90 C90,80 80,100 70,90 C60,80 50,100 40,90 C30,80 20,90 20,80 Z" />
+                    </svg>
+                </div>
+                <div class="head">
+                    <div class="face">
+                        <div class="eyes">
+                            <div class="eye left"></div>
+                            <div class="eye right"></div>
+                        </div>
+                        <div class="nose"></div>
+                        <div class="mouth" id="mouth"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Arms -->
+            <div class="arm left"><div class="hand"></div></div>
+            <div class="arm right"><div class="hand"></div></div>
+
+            <!-- Body -->
+            <div class="body-group">
+                <div class="neck"></div>
+                <div class="shirt" id="shirt"></div>
+                <div class="shorts"></div>
+            </div>
+
+            <!-- Legs -->
+            <div class="leg left"><div class="foot left"></div></div>
+            <div class="leg right"><div class="foot right"></div></div>
+
+        </div>
+    </div>
+
+    <script>
+        const character = document.getElementById('character');
+        const mouth = document.getElementById('mouth');
+        const eyes = document.querySelectorAll('.eye');
+        const root = document.documentElement;
+
+        // State
+        let hairColors = ['#000000', '#8B4513', '#FFD700', '#FF4500', '#808080'];
+        let hairIndex = 0;
+
+        let shirtPatterns = [
+            'radial-gradient(#000 15%, transparent 16%)', // Dots
+            'linear-gradient(90deg, #000 10%, transparent 10%)', // Stripes
+            'none', // Solid
+            'conic-gradient(from 90deg at 50% 50%, #000 25%, transparent 25%)' // Checkers
+        ];
+        let shirtColors = ['#ffffff', '#aaddff', '#ffaaaa', '#aaffaa'];
+        let shirtIndex = 0;
+        let shirtColorIndex = 0;
+
+        let moods = ['happy', 'neutral', 'sad', 'surprised'];
+        let moodIndex = 0;
+
+        let isDancing = false;
+
+        function changeHair() {
+            hairIndex = (hairIndex + 1) % hairColors.length;
+            root.style.setProperty('--hair-color', hairColors[hairIndex]);
+        }
+
+        function changeShirt() {
+            // Cycle pattern and color
+            shirtIndex = (shirtIndex + 1) % shirtPatterns.length;
+            if(shirtIndex === 0) {
+                shirtColorIndex = (shirtColorIndex + 1) % shirtColors.length;
+            }
+            
+            root.style.setProperty('--shirt-pattern', shirtPatterns[shirtIndex]);
+            root.style.setProperty('--shirt-color', shirtColors[shirtColorIndex]);
+        }
+
+        function changeMood() {
+            moodIndex = (moodIndex + 1) % moods.length;
+            const mood = moods[moodIndex];
+            
+            // Reset
+            mouth.className = 'mouth';
+            eyes.forEach(e => e.className = 'eye');
+
+            if (mood === 'happy') {
+                // default
+            } else if (mood === 'neutral') {
+                mouth.style.borderRadius = '0';
+                mouth.style.borderBottom = '3px solid black';
+            } else if (mood === 'sad') {
+                mouth.classList.add('sad');
+            } else if (mood === 'surprised') {
+                mouth.classList.add('surprised');
+                eyes.forEach(e => e.classList.add('open'));
+            }
+        }
+
+        function jump() {
+            if (isDancing) stopDance();
+            character.classList.remove('jump');
+            void character.offsetWidth; // trigger reflow
+            character.classList.add('jump');
+        }
+
+        function dance() {
+            if (isDancing) {
+                stopDance();
+            } else {
+                character.classList.add('dance');
+                isDancing = true;
+            }
+        }
+
+        function stopDance() {
+            character.classList.remove('dance');
+            isDancing = false;
+        }
+
+        function feed() {
+            const foods = ['🍎', '🍌', '🍕', '🍔', '🍦', '🍪'];
+            const foodItem = foods[Math.floor(Math.random() * foods.length)];
+            
+            const el = document.createElement('div');
+            el.className = 'food';
+            el.textContent = foodItem;
+            el.style.left = (Math.random() * 100 + 50) + 'px'; // Random horizontal pos
+            
+            document.getElementById('stage').appendChild(el);
+
+            // Animation cleanup
+            setTimeout(() => {
+                el.remove();
+                // Happy reaction
+                const prevMood = moodIndex;
+                moodIndex = 0; // force happy index
+                changeMood(); // apply happy
+                // Revert mood after a second if desired, or keep happy
+            }, 1000);
+        }
+
+        // Blink logic
+        setInterval(() => {
+            if (moodIndex !== 3) { // Don't blink if surprised
+                eyes.forEach(e => e.style.height = '1px');
+                setTimeout(() => {
+                    eyes.forEach(e => e.style.height = '');
+                }, 150);
+            }
+        }, 4000);
+
+    </script>
+</body>
+</html>
